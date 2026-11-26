@@ -2,6 +2,9 @@ import streamlit as st
 import pickle
 import pandas as pd
 import requests
+import os
+import gdown
+
 def fetch_poster(movie_id):
     response = requests.get("https://api.themoviedb.org/3/movie/{}?api_key=7cec1270baad8142a13d68ed0ee2223e&language=en-US".format(movie_id))
     data = response.json()
@@ -23,7 +26,18 @@ def recommend(movie):
 movie_dict = pickle.load(open("movies_dict.pkl", "rb"))
 movies = pd.DataFrame(movie_dict)
 
-similarity = pickle.load(open("similarity.pkl", "rb"))
+
+# Download similarity.pkl from Google Drive
+if not os.path.exists("similarity.pkl"):
+    gdown.download(
+        id="1Ycoy5t9adyK6tw3ga3VtebyFJe56YcKq",
+        output="similarity.pkl",
+        quiet=False
+    )
+
+# Load similarity matrix
+with open("similarity.pkl", "rb") as file:
+    similarity = pickle.load(file)
 
 st.title('Movie Recommender System')
 
