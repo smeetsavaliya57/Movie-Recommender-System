@@ -15,6 +15,8 @@ The application is developed using Python and deployed using Streamlit Community
 - Search and select movies.
 - Get movie recommendations based on content similarity.
 - Uses Cosine Similarity to calculate movie similarity.
+- **Genre-Based Filtering:** Filter recommendations by genres such as Action, Comedy, Drama, Romance, and more.
+- **All Genres Option:** Get recommendations without restricting them to a particular genre.
 - Displays recommended movie posters.
 - Interactive web application built with Streamlit.
 
@@ -26,17 +28,22 @@ The application is developed using Python and deployed using Streamlit Community
 - Scikit-learn
 - Streamlit
 - Pickle
+- Requests
 - Git & GitHub
 
 ## 🧠 Machine Learning Approach
 
 **Content-Based Filtering**
 
-The recommendation system suggests movies based on similarities in their content and features.
+The recommendation system suggests movies based on similarities in their content and features, including movie overview, genres, keywords, cast, and crew.
 
 **Cosine Similarity**
 
 Cosine Similarity measures the similarity between movie feature vectors and helps identify movies with similar content.
+
+**Genre-Based Filtering**
+
+The system filters similarity-ranked movie recommendations according to the genre selected by the user. Users can also select **All Genres** to receive unrestricted recommendations.
 
 ## 📂 Project Structure
 
@@ -44,8 +51,8 @@ Cosine Similarity measures the similarity between movie feature vectors and help
 Movie-Recommender-System/
 │
 ├── app.py
-├── movies.pkl
 ├── movies_dict.pkl
+├── genres_dict.pkl
 ├── requirements.txt
 └── README.md
 ```
