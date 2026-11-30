@@ -10,22 +10,35 @@ def fetch_poster(movie_id):
     data = response.json()
     return "https://image.tmdb.org/t/p/w500" + data['poster_path']
 
-def recommend(movie):
+def recommend(movie,selected_genre):
     movie_index = movies[movies['title'] == movie].index[0]
     distance = similarity[movie_index]
-    movie_list = sorted(list(enumerate(distance)), key=lambda x: x[1], reverse=True)[1:6]
+    movie_list = sorted(list(enumerate(distance)), key=lambda x: x[1], reverse=True)[1:]
     recommended_movie = []
     recommended_movie_posters = []
 
     for i in movie_list:
         movie_id = movies['movie_id'].iloc[i[0]]
-        recommended_movie.append(movies['title'].iloc[i[0]])
-        recommended_movie_posters.append(fetch_poster(movie_id))
+        genres = genres_dict[movie_id]
+
+        if(selected_genre == "All Genres" or selected_genre in genres):
+            recommended_movie.append(movies['title'].iloc[i[0]])
+            recommended_movie_posters.append(fetch_poster(movie_id))
+
+        if len(recommended_movie) == 5:
+            break
     return recommended_movie,recommended_movie_posters
 
 movie_dict = pickle.load(open("movies_dict.pkl", "rb"))
 movies = pd.DataFrame(movie_dict)
 
+genres_dict = pickle.load(open("genres_dict.pkl", "rb"))
+
+all_genres = sorted(set(
+    genre
+    for genres in genres_dict.values()
+    for genre in genres
+))
 
 # Download similarity.pkl from Google Drive
 if not os.path.exists("similarity.pkl"):
@@ -48,8 +61,14 @@ selected_movie = st.selectbox(
     placeholder="Enter movie name...",
 )
 
+selected_genre = st.selectbox(
+    "Select Genre",
+    ["All Genres"] + all_genres,
+    placeholder="Enter genre...",
+)
+
 if st.button("Recommend"):
-    (names,posters) = recommend(selected_movie)
+    (names,posters) = recommend(selected_movie,selected_genre)
 
     col1, col2, col3 , col4 , col5  = st.columns(5)
 
