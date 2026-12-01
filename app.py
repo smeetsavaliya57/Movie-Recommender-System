@@ -30,6 +30,9 @@ def fetch_poster(movie_id):
     poster_path = data.get('poster_path')
 
     if not poster_path:
+        print("TMDB response missing poster_path:")
+        print("Status code:", response.status_code)
+        print("Response:", data)
         return None
 
     return "https://image.tmdb.org/t/p/w500" + poster_path
