@@ -1,3 +1,4 @@
+from urllib import response
 import streamlit as st
 import pickle
 import pandas as pd
@@ -5,10 +6,55 @@ import requests
 import os
 import gdown
 
+TMDB_API_KEY = st.secrets["TMDB_API_KEY"]
+
 def fetch_poster(movie_id):
-    response = requests.get("https://api.themoviedb.org/3/movie/{}?api_key=7cec1270baad8142a13d68ed0ee2223e&language=en-US".format(movie_id))
+
+    url = f"https://api.themoviedb.org/3/movie/{movie_id}"
+
+    response = requests.get(
+        url,
+        params={
+            "api_key": TMDB_API_KEY,
+            "language": "en-US"
+        }
+    )
+
     data = response.json()
+
     return "https://image.tmdb.org/t/p/w500" + data['poster_path']
+
+def fetch_movie_details(movie_id):
+
+    url = f"https://api.themoviedb.org/3/movie/{movie_id}"
+
+    response = requests.get(
+        url,
+        params={
+            "api_key": TMDB_API_KEY,
+            "language": "en-US"
+        }
+    )
+
+    data = response.json()
+
+    return data
+
+def fetch_movie_credits(movie_id):
+
+    url = f"https://api.themoviedb.org/3/movie/{movie_id}/credits"
+
+    response = requests.get(
+        url,
+        params={
+            "api_key": TMDB_API_KEY,
+            "language": "en-US"
+        }
+    )
+
+    response.raise_for_status()
+
+    return response.json()
 
 def recommend(movie,selected_genre):
     movie_index = movies[movies['title'] == movie].index[0]
@@ -16,6 +62,7 @@ def recommend(movie,selected_genre):
     movie_list = sorted(list(enumerate(distance)), key=lambda x: x[1], reverse=True)[1:]
     recommended_movie = []
     recommended_movie_posters = []
+    recommended_movie_id = []
 
     for i in movie_list:
         movie_id = movies['movie_id'].iloc[i[0]]
@@ -24,10 +71,11 @@ def recommend(movie,selected_genre):
         if(selected_genre == "All Genres" or selected_genre in genres):
             recommended_movie.append(movies['title'].iloc[i[0]])
             recommended_movie_posters.append(fetch_poster(movie_id))
+            recommended_movie_id.append(movie_id)
 
         if len(recommended_movie) == 5:
             break
-    return recommended_movie,recommended_movie_posters
+    return recommended_movie,recommended_movie_posters,recommended_movie_id
 
 movie_dict = pickle.load(open("movies_dict.pkl", "rb"))
 movies = pd.DataFrame(movie_dict)
@@ -52,6 +100,12 @@ if not os.path.exists("similarity.pkl"):
 with open("similarity.pkl", "rb") as file:
     similarity = pickle.load(file)
 
+if "recommendations" not in st.session_state:
+    st.session_state.recommendations = None
+
+if "selected_movie_id" not in st.session_state:
+    st.session_state.selected_movie_id = None
+
 st.title('Movie Recommender System')
 
 selected_movie = st.selectbox(
@@ -68,7 +122,12 @@ selected_genre = st.selectbox(
 )
 
 if st.button("Recommend"):
-    (names,posters) = recommend(selected_movie,selected_genre)
+    st.session_state.recommendations = recommend(selected_movie,selected_genre)
+    st.session_state.selected_movie_id = None
+
+if st.session_state.recommendations is not None:
+
+    names,posters,movie_ids = st.session_state.recommendations
 
     col1, col2, col3 , col4 , col5  = st.columns(5)
 
@@ -76,18 +135,87 @@ if st.button("Recommend"):
         st.text(names[0])
         st.image(posters[0])
 
+        if st.button("More Info", key=f"info_{movie_ids[0]}"):
+            st.session_state.selected_movie_id = movie_ids[0]
+
     with col2:
         st.text(names[1])
         st.image(posters[1])
+
+        if st.button("More Info", key=f"info_{movie_ids[1]}"):
+            st.session_state.selected_movie_id = movie_ids[1]
 
     with col3:
         st.text(names[2])
         st.image(posters[2])
 
+        if st.button("More Info", key=f"info_{movie_ids[2]}"):
+            st.session_state.selected_movie_id = movie_ids[2]
+
     with col4:
         st.text(names[3])
         st.image(posters[3])
 
+        if st.button("More Info", key=f"info_{movie_ids[3]}"):
+            st.session_state.selected_movie_id = movie_ids[3]
+
     with col5   :
         st.text(names[4])
         st.image(posters[4])
+
+        if st.button("More Info", key=f"info_{movie_ids[4]}"):
+            st.session_state.selected_movie_id = movie_ids[4]
+
+if st.session_state.selected_movie_id is not None:
+
+    movie_details = fetch_movie_details(
+        st.session_state.selected_movie_id
+    )
+
+    credits = fetch_movie_credits(
+        st.session_state.selected_movie_id
+    )
+
+    # Get director
+    director = [
+        person['name']
+        for person in credits['crew']
+        if person['job'] == 'Director'
+    ]
+
+    # Get top 5 cast members
+    cast = [
+        person['name']
+        for person in credits['cast'][:5]
+    ]
+
+    col1, col2 = st.columns([1.3, 2])
+
+    with col1:
+        st.write('')
+        st.write('')
+
+        st.image(
+            "https://image.tmdb.org/t/p/w500" + movie_details['poster_path'],
+            use_container_width=True
+        )
+
+    with col2:
+        st.title(movie_details['title'])
+
+        st.write("**Release Date:**", movie_details['release_date'])
+        st.write("**Runtime:**", movie_details['runtime'], "minutes")
+        st.write("**Rating:** ⭐", movie_details['vote_average'])
+        st.write("**Director:**", ", ".join(director) if director else "Not available")
+
+        st.write("**Cast:**", ", ".join(cast) if cast else "Not available")
+
+        st.write("**Genres:**", ", ".join(
+            genre['name'] for genre in movie_details['genres']
+        ))
+
+        st.write("**Budget:** $", f"{movie_details['budget']:,}")
+        st.write("**Revenue:** $", f"{movie_details['revenue']:,}")
+
+    st.subheader("Overview")
+    st.write(movie_details['overview'])
