@@ -17,13 +17,22 @@ def fetch_poster(movie_id):
         params={
             "api_key": TMDB_API_KEY,
             "language": "en-US"
-        }
+        },
+        timeout=15
     )
+
+    if response.status_code != 200:
+        print("TMDB Error:", response.status_code, response.text[:300])
+        return None
 
     data = response.json()
 
-    return "https://image.tmdb.org/t/p/w500" + data['poster_path']
+    poster_path = data.get('poster_path')
 
+    if not poster_path:
+        return None
+
+    return "https://image.tmdb.org/t/p/w500" + poster_path
 def fetch_movie_details(movie_id):
 
     url = f"https://api.themoviedb.org/3/movie/{movie_id}"
@@ -133,44 +142,64 @@ if st.session_state.recommendations is not None:
 
     with col1:
         st.text(names[0])
-        st.image(posters[0])
+
+        if posters[0]:
+            st.image(posters[0])
+        else:
+            st.write("Poster not available")
 
         if st.button("More Info", key=f"info_{movie_ids[0]}"):
             st.session_state.selected_movie_id = movie_ids[0]
 
     with col2:
         st.text(names[1])
-        st.image(posters[1])
+
+        if posters[1]:
+            st.image(posters[1])
+        else:
+            st.write("Poster not available")
 
         if st.button("More Info", key=f"info_{movie_ids[1]}"):
             st.session_state.selected_movie_id = movie_ids[1]
-
     with col3:
         st.text(names[2])
-        st.image(posters[2])
+
+        if posters[2]:
+            st.image(posters[2])
+        else:
+            st.write("Poster not available")
 
         if st.button("More Info", key=f"info_{movie_ids[2]}"):
             st.session_state.selected_movie_id = movie_ids[2]
 
     with col4:
         st.text(names[3])
-        st.image(posters[3])
+
+        if posters[3]:
+            st.image(posters[3])
+        else:
+            st.write("Poster not available")
 
         if st.button("More Info", key=f"info_{movie_ids[3]}"):
             st.session_state.selected_movie_id = movie_ids[3]
 
-    with col5   :
+    with col5:
         st.text(names[4])
-        st.image(posters[4])
+
+        if posters[4]:
+            st.image(posters[4])
+        else:
+            st.write("Poster not available")
 
         if st.button("More Info", key=f"info_{movie_ids[4]}"):
             st.session_state.selected_movie_id = movie_ids[4]
-
 if st.session_state.selected_movie_id is not None:
 
     movie_details = fetch_movie_details(
         st.session_state.selected_movie_id
     )
+
+    poster = fetch_poster(st.session_state.selected_movie_id)
 
     credits = fetch_movie_credits(
         st.session_state.selected_movie_id
@@ -195,10 +224,10 @@ if st.session_state.selected_movie_id is not None:
         st.write('')
         st.write('')
 
-        st.image(
-            "https://image.tmdb.org/t/p/w500" + movie_details['poster_path'],
-            use_container_width=True
-        )
+        if poster:
+            st.image(poster)
+        else:
+            st.write("Poster not available")
 
     with col2:
         st.title(movie_details['title'])
